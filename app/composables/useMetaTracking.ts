@@ -1,3 +1,5 @@
+import { capturePostHogEvent } from './usePosthogTracking'
+
 export interface RylsMetaLead {
   eventId: string
   pixelIds: string[]
@@ -165,10 +167,25 @@ export function useMetaTracking(options: MetaTrackingOptions = {}) {
   function trackRylsLeadInBrowser(lead: RylsMetaLead) {
     const pixels = [config.public.scripts.metaPixel.id, metaPixel2Id]
     for (const pixelId of new Set(pixels.filter(Boolean))) {
-      defaultPixelProxy?.fbq('trackSingle', pixelId, 'Lead', {
-        content_name: 'RYLS Registration',
-        content_category: 'RYLS'
-      }, { eventID: lead.eventId })
+      let status = 'failed'
+      try {
+        if (defaultPixelProxy) {
+          defaultPixelProxy.fbq('trackSingle', pixelId, 'Lead', {
+            content_name: 'RYLS Registration',
+            content_category: 'RYLS'
+          }, { eventID: lead.eventId })
+          status = 'attempted'
+        }
+      } catch {
+        // The registration has already been saved.
+      }
+      try {
+        capturePostHogEvent('ryls.meta_lead_tracking', {
+          source: 'frontend', pixel_id: pixelId, event_id: lead.eventId, status
+        })
+      } catch {
+        // Analytics must not interrupt registration.
+      }
     }
   }
 

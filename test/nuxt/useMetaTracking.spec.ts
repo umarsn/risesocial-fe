@@ -1,8 +1,12 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { useMetaTracking } from '../../app/composables/useMetaTracking'
 
+const captureDiagnostic = vi.hoisted(() => vi.fn())
+vi.mock('../../app/composables/usePosthogTracking', () => ({ capturePostHogEvent: captureDiagnostic }))
+
 describe('useMetaTracking', () => {
   beforeEach(() => {
+    captureDiagnostic.mockReset()
     vi.unstubAllGlobals()
     document.cookie = '_fbp=; Max-Age=0; path=/'
     document.cookie = '_fbc=; Max-Age=0; path=/'
@@ -57,6 +61,12 @@ describe('useMetaTracking', () => {
 
     expect(fbq).toHaveBeenCalledWith('trackSingle', config.public.scripts.metaPixel.id, 'Lead', expect.any(Object), { eventID: 'server-lead' })
     expect(fbq).toHaveBeenCalledWith('trackSingle', config.public.metaPixel2Id, 'Lead', expect.any(Object), { eventID: 'server-lead' })
+    expect(captureDiagnostic).toHaveBeenCalledWith('ryls.meta_lead_tracking', {
+      source: 'frontend', pixel_id: config.public.scripts.metaPixel.id, status: 'attempted', event_id: 'server-lead'
+    })
+    expect(captureDiagnostic).toHaveBeenCalledWith('ryls.meta_lead_tracking', {
+      source: 'frontend', pixel_id: config.public.metaPixel2Id, status: 'attempted', event_id: 'server-lead'
+    })
     expect($fetch).not.toHaveBeenCalled()
   })
 
@@ -92,5 +102,18 @@ describe('useMetaTracking', () => {
         pixel_id: 'academy-pixel'
       })
     })
+  })
+
+  it('continues tracking the other pixel when one browser call or diagnostic fails', () => {
+    const fbq = vi.fn()
+    const { trackRylsLeadInBrowser } = useMetaTracking({ pixelProxy: { fbq } as never })
+    fbq.mockClear()
+    fbq.mockImplementationOnce(() => { throw new Error('pixel unavailable') })
+    captureDiagnostic.mockImplementationOnce(() => { throw new Error('analytics unavailable') })
+
+    expect(() => trackRylsLeadInBrowser({ eventId: 'lead-123', pixelIds: [] })).not.toThrow()
+    expect(fbq).toHaveBeenCalledTimes(2)
+    expect(captureDiagnostic).toHaveBeenCalledWith('ryls.meta_lead_tracking', expect.objectContaining({ status: 'failed' }))
+    expect(captureDiagnostic).toHaveBeenCalledWith('ryls.meta_lead_tracking', expect.objectContaining({ status: 'attempted' }))
   })
 })
