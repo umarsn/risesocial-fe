@@ -52,46 +52,20 @@ export function useAdminCohortEnrollments(options: UseAdminCohortEnrollmentsOpti
   // --- Generate certificate ---
 
   const isGenerateCertOpen = ref(false)
-  const isGeneratingCert = ref(false)
-  const generatingPlacementId = ref<number | null>(null)
-  const certGradesForm = reactive({ assignments: '', case_study: '', final_test: '', final_score: '' })
+  const certificatePreview = useCertificatePreview()
 
-  function openGenerateCertModal(placementId: number) {
-    generatingPlacementId.value = placementId
-    certGradesForm.assignments = ''
-    certGradesForm.case_study = ''
-    certGradesForm.final_test = ''
-    certGradesForm.final_score = ''
+  function openGenerateCertModal(placement: AdminCohortPlacement) {
+    certificatePreview.open(placement)
     isGenerateCertOpen.value = true
   }
 
-  async function submitGenerateCert() {
-    if (!generatingPlacementId.value) return
-    isGeneratingCert.value = true
-    try {
-      const grades: Record<string, number> = {}
-      if (certGradesForm.assignments !== '') grades.assignments = Number(certGradesForm.assignments)
-      if (certGradesForm.case_study !== '') grades.case_study = Number(certGradesForm.case_study)
-      if (certGradesForm.final_test !== '') grades.final_test = Number(certGradesForm.final_test)
-      if (certGradesForm.final_score !== '') grades.final_score = Number(certGradesForm.final_score)
-
-      await api(`/admin/cohorts/${cohortId}/placements/${generatingPlacementId.value}/certificate`, {
-        method: 'POST',
-        body: { grades },
-      })
-      toast.add({ title: 'Certificate generated', color: 'success' })
-      isGenerateCertOpen.value = false
-      await loadEnrollments()
-    } catch (error: unknown) {
-      toast.add({ title: getApiErrorMessage(error), color: 'error' })
-    } finally {
-      isGeneratingCert.value = false
-    }
+  function openRegenerateCertModal(placement: AdminCohortPlacement) {
+    openGenerateCertModal(placement)
   }
 
-  function openRegenerateCertModal(placementId: number) {
-    openGenerateCertModal(placementId)
-  }
+  watch(isGenerateCertOpen, (open) => {
+    if (!open) certificatePreview.close()
+  })
 
   // --- Drop student (from cohort, placement deleted, enrollment stays active) ---
 
@@ -210,10 +184,8 @@ export function useAdminCohortEnrollments(options: UseAdminCohortEnrollmentsOpti
     openInviteStudentModal,
     submitInviteStudent,
     isGenerateCertOpen,
-    isGeneratingCert,
-    certGradesForm,
+    certificatePreview,
     openGenerateCertModal,
-    submitGenerateCert,
     openRegenerateCertModal,
     isDroppingStudent,
     submitDropStudent,

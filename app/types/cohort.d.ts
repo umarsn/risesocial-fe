@@ -82,6 +82,7 @@ interface AdminCohortPlacement {
     certificate_code: string
     file_path: string | null
     file_url: string | null
+    grades_transcript?: { assignments?: number | null, case_study?: number | null, final_test?: number | null, final_score?: number | null, score_100?: number | null, grade?: 'A' | 'B' | 'C' | 'D' | null } | null
   } | null
 }
 

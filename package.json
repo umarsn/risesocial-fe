@@ -18,6 +18,7 @@
     "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
+    "@embedpdf/engine": "3.6.0",
     "@iconify-json/ph": "^1.2.2",
     "@internationalized/date": "^3.10.1",
     "@nuxt/image": "^2.0.0",

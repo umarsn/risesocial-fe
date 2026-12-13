@@ -294,10 +294,11 @@ const ellipsisItems = computed<DropdownMenuItem[][]>(() => [
 
   <AdminCohortGenerateCertificateModal
     v-model:open="cohortEnrollments.isGenerateCertOpen"
-    v-model:form="cohortEnrollments.certGradesForm"
-    :loading="cohortEnrollments.isGeneratingCert"
-    @submit="cohortEnrollments.submitGenerateCert"
-    @cancel="cohortEnrollments.isGenerateCertOpen = false"
+    :preview="cohortEnrollments.certificatePreview"
+    :students="cohortEnrollments.enrollments"
+    :academy-name="cohort.detail?.academy?.title ?? ''"
+    :cohort-name="cohort.detail?.name ?? ''"
+    @generated="cohortEnrollments.loadEnrollments"
   />
 
   <AdminCohortAssignCohortSlideover

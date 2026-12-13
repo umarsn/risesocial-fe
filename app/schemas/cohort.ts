@@ -64,7 +64,7 @@ export const mentorFormSchema = z.object({
 
 const gradeField = z.preprocess(
   (v) => (v === '' || v === null || v === undefined ? undefined : Number(v)),
-  z.number({ error: 'Must be a number' }).min(0, 'Min 0').max(10, 'Max 10').optional()
+  z.number({ error: 'Must be a number' }).min(0, 'Min 0').max(100, 'Max 100').optional()
 )
 
 export const generateCertificateSchema = z.object({

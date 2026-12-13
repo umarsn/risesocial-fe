@@ -9,8 +9,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   invite: []
   remove: [placementId: number]
-  generateCert: [placementId: number]
-  regenerateCert: [placementId: number]
+  generateCert: [placement: AdminCohortPlacement]
+  regenerateCert: [placement: AdminCohortPlacement]
   dropStudent: [placementId: number]
   editPlacement: [placement: AdminCohortPlacement]
 }>()
@@ -106,14 +106,15 @@ const columns: TableColumn<AdminCohortPlacement>[] = [
             @click="emit('editPlacement', row.original)"
           />
           <UButton
-            :label="row.original.certificate ? 'Regenerate Certificate' : 'Generate Certificate'"
+            :label="row.original.certificate ? 'Preview Certificate' : 'Issue Certificate'"
             icon="i-ph-certificate-bold"
             variant="subtle"
             size="sm"
+            class="text-primary"
             @click="
               row.original.certificate
-                ? emit('regenerateCert', row.original.id)
-                : emit('generateCert', row.original.id)
+                ? emit('regenerateCert', row.original)
+                : emit('generateCert', row.original)
             "
           />
         </div>
